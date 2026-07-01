@@ -1,0 +1,480 @@
+{
+  "name": "Meeting Transcript to Actionable Report Converter",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "86f7cc60-0a70-4163-8754-256ccfd2edc2",
+      "name": "When clicking \"Test workflow\"",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        464,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the following meeting transcript and extract structured information.\n\nMeeting Transcript:\n{{ $json.transcript || $json.body.transcript || $json.name }}\n\nExtract:\n1. Executive Summary: A concise 3-4 sentence overview of the main purpose and outcome\n2. Key Decisions Made: List major decisions (or state \"No formal decisions were recorded\" if none)\n3. Action Items: Extract all tasks with assignee and deadline (use \"Unassigned\" if not mentioned)\n4. Critical Highlights: 2-3 important points or specific quotes\n5. Sentiment & Tone: Brief description of overall meeting tone\n\nBe professional, direct, and objective. Do not include introductory text.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an expert Executive Assistant and Project Manager. Your goal is to process raw meeting transcripts and convert them into structured, actionable reports. Keep language professional, direct, and objective."
+        }
+      },
+      "id": "d05b8ea6-aae8-422a-993a-479bfdb292ec",
+      "name": "Process Meeting Transcript",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        912,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"executiveSummary\": \"Concise overview here.\",\n  \"keyDecisions\": [\"Decision 1\", \"Decision 2\"],\n  \"actionItems\": [\n    {\n      \"task\": \"Task description\",\n      \"assignee\": \"Name\",\n      \"deadline\": \"Date\"\n    }\n  ],\n  \"criticalHighlights\": [\"Highlight 1\", \"Highlight 2\"],\n  \"sentimentAndTone\": \"Collaborative and productive\"\n}"
+      },
+      "id": "15e7b773-e305-4226-a3a5-b8bd9db7df74",
+      "name": "Meeting Report Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1056,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "report",
+              "value": "=### 1. Executive Summary\n{{ $json.output.executiveSummary }}\n\n### 2. Key Decisions Made\n{{ $json.output.keyDecisions.length > 0 ? $json.output.keyDecisions.map((d, i) => \"- \" + d).join(\"\\n\") : \"No formal decisions were recorded.\" }}\n\n### 3. Action Items (The \"Who/What/When\" Matrix)\n{{ $json.output.actionItems.map(item => \"- [ ] \" + item.task + \" | \" + item.assignee + \" | \" + item.deadline).join(\"\\n\") }}\n\n### 4. Critical Highlights & Quotes\n{{ $json.output.criticalHighlights.map((h, i) => \"- \" + h).join(\"\\n\") }}\n\n### 5. Sentiment & Tone\n{{ $json.output.sentimentAndTone }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "25faa6d8-fe91-4d41-89f1-d6de2523a1e3",
+      "name": "Format as Markdown",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1264,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "id": "0c09abfb-7d77-4a73-a04e-55e351b12afc",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        928,
+        624
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "N0na5XuIUSWA47dE",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "sheza-mubeen7",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "n8n",
+          "mode": "name"
+        },
+        "filePath": "README.md",
+        "fileContent": "={{ $json.report }}",
+        "commitMessage": "=Add meeting report - {{ $now.toFormat(\"yyyy-MM-dd HH:mm\") }}"
+      },
+      "id": "faa5b26c-a71d-4f77-90ca-ead923cc9a54",
+      "name": "Push to GitHub",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1488,
+        496
+      ],
+      "webhookId": "fb05a02c-896d-4c7d-9b43-a66f2a69e552",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "b2rVuPhr9tvXxhLw",
+          "name": "GitHub account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1Ydtj4wil2dSTtkAkGLttkeNdDjB6v6p6tumcKrDyeGk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ydtj4wil2dSTtkAkGLttkeNdDjB6v6p6tumcKrDyeGk/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.output.ai_summary_name }}",
+            "Number ": "={{ $json.output.ai_summary_number }}",
+            "Appointment": "={{ $json.output.Appointment }}",
+            "Purpose": "={{ $json.output.Specialist }}",
+            "Specialist": "={{ $json.output.Specialist }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Number ",
+              "displayName": "Number ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment",
+              "displayName": "Appointment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Specialist",
+              "displayName": "Specialist",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Purpose",
+              "displayName": "Purpose",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c49b5d99-074d-45e3-9106-536c2b08db1d",
+      "name": "Save to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1488,
+        304
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "LFQzUREOCSZnk1Ml",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "or",
+          "conditions": [
+            {
+              "id": "1",
+              "leftValue": "={{ $json.transcript }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "isEmpty"
+              }
+            },
+            {
+              "id": "2",
+              "leftValue": "={{ $json.body.transcript }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "isEmpty"
+              }
+            },
+            {
+              "id": "3",
+              "leftValue": "={{ $json.name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "isEmpty"
+              }
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "eadfe380-b178-4a2d-b255-c7b743645eec",
+      "name": "Check Transcript Empty",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        688,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "error",
+              "value": "Transcript is empty. Please provide a valid meeting transcript.",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9e437086-29d3-4549-a8bd-fa6a34e7e9d2",
+      "name": "Error: Empty Transcript",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        976,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "13hw9vLRWoe01EU0wSvJXBz1ZPrHhj9fP",
+          "mode": "list",
+          "cachedResultName": "Colab Notebooks",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/13hw9vLRWoe01EU0wSvJXBz1ZPrHhj9fP"
+        },
+        "event": "=watchFolderUpdated",
+        "options": {}
+      },
+      "id": "49c81c4f-833d-45f4-aa66-04161cd668d9",
+      "name": "Google Drive Trigger",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        144
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "L0GXKuc0h74GrT27",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {
+          "binaryPropertyName": "audioFile"
+        }
+      },
+      "id": "140fcc95-f679-4c41-9014-42e19cc4b188",
+      "name": "Download Audio File",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        464,
+        144
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "L0GXKuc0h74GrT27",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking \"Test workflow\"": {
+      "main": [
+        [
+          {
+            "node": "Check Transcript Empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Meeting Transcript": {
+      "main": [
+        [
+          {
+            "node": "Format as Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meeting Report Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Process Meeting Transcript",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Process Meeting Transcript",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format as Markdown": {
+      "main": [
+        [
+          {
+            "node": "Push to GitHub",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Transcript Empty": {
+      "main": [
+        [
+          {
+            "node": "Error: Empty Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Process Meeting Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download Audio File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Audio File": {
+      "main": [
+        [
+          {
+            "node": "Check Transcript Empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "f11c2f07-51fd-4885-8642-5de4bec6b587",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "946bd1f11751998f190a83511c24f67d264680770d0d243021d8749484e0c7d7"
+  },
+  "nodeGroups": [],
+  "id": "ug6C1ejKjwLOzUtc",
+  "tags": []
+}
